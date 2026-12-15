@@ -99,7 +99,7 @@ def build_capitup_health_excel(baseline, quotes):
 
     # Header Row 1: Dark Blue Banner
     ws.merge_cells(f"A1:{last_col_letter}1")
-    ws["A1"] = "CAPITUP INDIA PRIVATE LIMITED"
+    ws["A1"] = "CAPITUP INDIA INSURANCE BROKERS PRIVATE LIMITED"
     style_range(f"A1:{last_col_letter}1",
                 fill=PatternFill(start_color="1F4E78", end_color="1F4E78", fill_type="solid"),
                 font=Font(name=font_family, size=15, bold=True, color="FFFFFF"),
