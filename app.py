@@ -20,6 +20,9 @@ from openpyxl.utils import get_column_letter
 # Set up page configurations
 st.set_page_config(page_title="CapitUp QCR Engine", page_icon="🛡️", layout="wide")
 
+from motion import inject_motion_css
+inject_motion_css()  # one <style> block: page/module transitions, dropdowns, expanders
+
 # ==========================================
 # NATIVE STREAMLIT SECRETS CONFIGURATION
 # ==========================================
@@ -423,12 +426,16 @@ def main():
     
     st.sidebar.write("---")
     
-    if domain == "🚗 Motor QCR Generator":
-        render_motor_vertical(global_api_keys)
-    elif domain == "🏥 Health Insurance (GMC)":
-        # Safe Lazy Import to completely prevent circular dependency crashes on start
-        from health_module import render_health_vertical
-        render_health_vertical(global_api_keys)
+    # A container keyed per module is a fresh element when the domain changes,
+    # which is what lets motion.css play the module transition (and only then).
+    route_key = "cu_route_motor" if domain == "🚗 Motor QCR Generator" else "cu_route_health"
+    with st.container(key=route_key):
+        if domain == "🚗 Motor QCR Generator":
+            render_motor_vertical(global_api_keys)
+        elif domain == "🏥 Health Insurance (GMC)":
+            # Safe Lazy Import to completely prevent circular dependency crashes on start
+            from health_module import render_health_vertical
+            render_health_vertical(global_api_keys)
 
 
 # ==========================================
