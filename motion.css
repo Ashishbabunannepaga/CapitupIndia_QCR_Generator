@@ -1,0 +1,92 @@
+/* ==========================================================================
+   CapitUp QCR motion layer (CSS only; Streamlit strips script tags).
+   NOTE: never write a less-than sign in this file. Streamlit's HTML
+   sanitiser drops a style block whose text contains one.
+   Injected once per run by motion.inject_motion_css(). Visual only: no
+   behaviour, copy or data changes. Hooks are Streamlit's stable data-testid
+   attributes and st.container(key=...) classes, never the hashed
+   st-emotion-cache-* classes.
+   Everything animates translate / opacity / clip-path.
+   ========================================================================== */
+
+/* ---------- Tokens ---------- */
+:root {
+  --cu-dur-menu: 150ms;      /* dropdowns: must feel immediate */
+  --cu-dur-route: 220ms;     /* switching between Motor and Health */
+  --cu-route-shift: 10px;    /* how far a new view rises */
+  --cu-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* The element that carries this stylesheet takes no room in the layout. */
+[data-testid="stElementContainer"]:has(style#cu-motion) {
+  display: none;
+}
+
+/* ---------- Keyframes ---------- */
+@keyframes cu-view-in {
+  from { opacity: 0; translate: 0 var(--cu-route-shift); }
+  60%  { opacity: 1; }
+  to   { opacity: 1; translate: 0 0; }
+}
+@keyframes cu-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+/* The clip keeps 24px of slack on the three free sides so the list's own
+   shadow is never cut off mid-unroll and does not pop in at the end. */
+@keyframes cu-unroll-down {          /* list opening below its field */
+  from { clip-path: inset(0 -24px 100% -24px);  opacity: 0.6; translate: 0 -4px; }
+  to   { clip-path: inset(0 -24px -24px -24px); opacity: 1;   translate: 0 0; }
+}
+@keyframes cu-unroll-up {            /* list opening above its field */
+  from { clip-path: inset(100% -24px 0 -24px);  opacity: 0.6; translate: 0 4px; }
+  to   { clip-path: inset(-24px -24px 0 -24px); opacity: 1;   translate: 0 0; }
+}
+@keyframes cu-unfold {               /* expander body, unfolding from its header */
+  from { opacity: 0; translate: 0 -6px; }
+  to   { opacity: 1; translate: 0 0; }
+}
+
+/* ---------- 1. Calm page entrance (opacity only, once per page load) ---------- */
+[data-testid="stMainBlockContainer"] {
+  animation: cu-fade-in 260ms ease-out backwards;
+}
+
+/* ---------- 2. View change: Motor / Health module ----------
+   app.main() wraps each module in st.container(key="cu_route_motor" or "cu_route_health").
+   A new key is a new element, so the rise plays each time the sidebar
+   domain changes, and not on ordinary reruns. Fill mode "backwards" only:
+   nothing stays transformed, input is never blocked. */
+[class*="st-key-cu_route_"] {
+  animation: cu-view-in var(--cu-dur-route) var(--cu-ease-out) backwards;
+}
+
+/* ---------- 3. Origin-aware dropdowns ----------
+   Selectbox lists open from the edge that touches their field (react-aria
+   sets data-placement). clip-path + opacity only: these elements are
+   positioned with an inline transform, so scale would move them. */
+[data-testid="stSelectboxVirtualDropdown"][data-placement="bottom"] {
+  animation: cu-unroll-down var(--cu-dur-menu) var(--cu-ease-out) backwards;
+}
+[data-testid="stSelectboxVirtualDropdown"][data-placement="top"] {
+  animation: cu-unroll-up var(--cu-dur-menu) var(--cu-ease-out) backwards;
+}
+
+/* ---------- 4. Audit-log expanders unfold from their header ----------
+   Streamlit already animates the height; this only lets the content settle
+   in from the header instead of appearing all at once. */
+[data-testid="stExpander"] details[open] > [data-testid="stExpanderDetails"] {
+  animation: cu-unfold var(--cu-dur-route) var(--cu-ease-out) backwards;
+}
+
+/* ---------- Reduced motion: instant, or a plain short fade ---------- */
+@media (prefers-reduced-motion: reduce) {
+  [data-testid="stMainBlockContainer"],
+  [class*="st-key-cu_route_"],
+  [data-testid="stExpander"] details[open] > [data-testid="stExpanderDetails"] {
+    animation: cu-fade-in 120ms linear backwards;
+  }
+  [data-testid="stSelectboxVirtualDropdown"] {
+    animation: none;
+  }
+}
